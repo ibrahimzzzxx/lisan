@@ -24,3 +24,20 @@ for root,rows in groups.items():
         if key and re.fullmatch(r'[\u0621-\u064a]+',key):reverse[key[0]][key].add(root)
 for letter,words in reverse.items():
     (out/('words-'+letter+'.json')).write_text(json.dumps({k:sorted(v) for k,v in words.items()},ensure_ascii=False),encoding='utf-8')
+
+# Attested number forms from Arramooz, indexed in both directions.
+number=collections.defaultdict(set)
+for word,single,plurals in db.execute('SELECT vocalized,single,broken_plural FROM nouns'):
+    if not word:continue
+    pairs=[]
+    if single and norm(single)!=norm(word) and re.fullmatch(r'[\u0621-\u064a]+',norm(single)):pairs.append((single,word))
+    for plural in re.split(r'[;؛،,]',plurals or ''):
+        plural=plural.strip()
+        if plural and norm(plural)!=norm(word) and re.fullmatch(r'[\u0621-\u064a]+',norm(plural)):pairs.append((word,plural))
+    for a,b in pairs:
+        number[norm(a)].add((a,b));number[norm(b)].add((a,b))
+shards=collections.defaultdict(dict)
+for key,rows in number.items():
+    if key:shards[key[0]][key]=sorted(rows)
+for letter,rows in shards.items():(out/('number-'+letter+'.json')).write_text(json.dumps(rows,ensure_ascii=False),encoding='utf-8')
+print('Number lookup keys:',len(number))
