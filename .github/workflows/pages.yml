@@ -37,6 +37,13 @@ jobs:
           cp src/data/*.gz "$GITHUB_WORKSPACE/web/data/"
           cp LICENSE NOTICE "$GITHUB_WORKSPACE/web/"
           git archive HEAD | gzip > "$GITHUB_WORKSPACE/web/farahidi-source.tar.gz"
+      - name: Build Arramooz root dictionary
+        run: |
+          git clone https://github.com/linuxscout/arramooz.git /tmp/arramooz
+          git -C /tmp/arramooz checkout b055c5dea51b8a9152e7e66a7ca3b6f713fb187d
+          python3 scripts/build_dictionary.py /tmp/arramooz/data/arabicdictionary.sqlite web/dictionary
+          cp /tmp/arramooz/LICENSE web/dictionary/LICENSE.txt
+          cp /tmp/arramooz/AUTHORS.md web/dictionary/AUTHORS.md
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web
