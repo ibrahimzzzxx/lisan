@@ -1,0 +1,52 @@
+name: Build LISAN
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build pinned engine
+        run: |
+          git clone https://github.com/forzagreen/farahidi-js.git /tmp/farahidi
+          cd /tmp/farahidi
+          git checkout 2902ecece5d2d88c428e2f42327ce38fbdd4dfb9
+          npm ci
+          npm run build
+          mkdir -p "$GITHUB_WORKSPACE/web/data"
+          cat > browser-engine.mjs <<'EOF'
+          export {analyze,analyzeText,provideRawText,layer1DataFiles,layer2DataFiles} from './dist/index.js';
+          EOF
+          cat > bundle.mjs <<'EOF'
+          import {build} from 'esbuild';
+          await build({entryPoints:['browser-engine.mjs'],bundle:true,format:'esm',platform:'browser',target:'es2022',outfile:process.env.GITHUB_WORKSPACE+'/web/engine.js',plugins:[{name:'node-stubs',setup(b){b.onResolve({filter:/^(node:)?(fs|zlib|url)$/},a=>({path:a.path,namespace:'stub'}));b.onLoad({filter:/.*/,namespace:'stub'},a=>({contents:a.path.endsWith('url')?'export const fileURLToPath=u=>String(u);':a.path.endsWith('fs')?'export const readFileSync=()=>{throw Error("preload data")};':'export const gunzipSync=()=>{throw Error("preload data")};',loader:'js'}));}}]});
+          EOF
+          node bundle.mjs
+          cp src/data/*.gz "$GITHUB_WORKSPACE/web/data/"
+          cp LICENSE NOTICE "$GITHUB_WORKSPACE/web/"
+          git archive HEAD | gzip > "$GITHUB_WORKSPACE/web/farahidi-source.tar.gz"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
