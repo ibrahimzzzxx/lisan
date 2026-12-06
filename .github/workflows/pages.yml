@@ -44,6 +44,11 @@ jobs:
           python3 scripts/build_dictionary.py /tmp/arramooz/data/arabicdictionary.sqlite web/dictionary
           cp /tmp/arramooz/LICENSE web/dictionary/LICENSE.txt
           cp /tmp/arramooz/AUTHORS.md web/dictionary/AUTHORS.md
+      - name: Build Arabic WordNet index
+        run: |
+          git clone --depth 1 https://github.com/Salah-Sal/arabic-wordnet-v4.git /tmp/awn
+          python3 scripts/build_wordnet.py /tmp/awn/output/awn4.xml.gz web/wordnet
+          cp /tmp/awn/LICENSE /tmp/awn/NOTICE web/wordnet/
       - name: Validate site before publishing
         run: |
           python3 scripts/check_site.py
