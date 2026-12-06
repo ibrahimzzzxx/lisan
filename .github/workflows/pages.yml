@@ -44,6 +44,10 @@ jobs:
           python3 scripts/build_dictionary.py /tmp/arramooz/data/arabicdictionary.sqlite web/dictionary
           cp /tmp/arramooz/LICENSE web/dictionary/LICENSE.txt
           cp /tmp/arramooz/AUTHORS.md web/dictionary/AUTHORS.md
+      - name: Validate site before publishing
+        run: |
+          python3 scripts/check_site.py
+          for file in web/*.js; do node --input-type=module --check < "$file"; done
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web
