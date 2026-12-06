@@ -15,3 +15,12 @@ for root,rows in groups.items():
     (out/(root+'.json')).write_text(json.dumps(sorted(rows),ensure_ascii=False),encoding='utf-8')
 (out/'index.json').write_text(json.dumps(sorted(groups),ensure_ascii=False),encoding='utf-8')
 print('Roots:',len(groups),'Entries:',sum(map(len,groups.values())))
+
+# Reverse word index, sharded by first letter for mobile clients.
+reverse=collections.defaultdict(lambda:collections.defaultdict(set))
+for root,rows in groups.items():
+    for word,*_ in rows:
+        key=norm(word)
+        if key and re.fullmatch(r'[\u0621-\u064a]+',key):reverse[key[0]][key].add(root)
+for letter,words in reverse.items():
+    (out/('words-'+letter+'.json')).write_text(json.dumps({k:sorted(v) for k,v in words.items()},ensure_ascii=False),encoding='utf-8')
